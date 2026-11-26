@@ -4,6 +4,10 @@ _deps/
 generated/
 examples/
 lib/
+pico-sdk/
+pioasm/
+pioasm-install/
 
 Makefile
 CMakeCache.txt
+keys.h

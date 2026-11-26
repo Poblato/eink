@@ -1,0 +1,1 @@
+picotool load -f epd.uf2
