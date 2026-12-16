@@ -45,6 +45,7 @@ if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   include("/home/poblato/Documents/Pico_ePaper_Code/c/lib/Fonts/cmake_install.cmake")
   include("/home/poblato/Documents/Pico_ePaper_Code/c/lib/GUI/cmake_install.cmake")
   include("/home/poblato/Documents/Pico_ePaper_Code/c/examples/cmake_install.cmake")
+  include("/home/poblato/Documents/Pico_ePaper_Code/c/include/cmake_install.cmake")
 
 endif()
 

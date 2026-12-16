@@ -2,8 +2,11 @@
 #include <main.h>
 
 volatile bool update_clock;
-// uint32_t Country = CYW43_COUNTRY_UK;
-// uint32_t AuthType = CYW43_AUTH_WPA2_AES_PSK; // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
+volatile bool key0_pressed;
+volatile bool key1_pressed;
+
+#define GPIO_KEY0 15
+#define GPIO_KEY1 17
 
 int main(void)
 {
@@ -13,6 +16,17 @@ int main(void)
 
     printf("wait for serial monitor to wake up");
     DEV_Delay_ms(2000);
+
+    // init button press handlers
+    key0_pressed = false;
+    key1_pressed = false;
+    gpio_init(GPIO_KEY0);
+    gpio_init(GPIO_KEY1);
+    gpio_pull_up(GPIO_KEY0);
+    gpio_pull_down(GPIO_KEY1);
+    gpio_set_irq_enabled(GPIO_KEY0, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_enabled(GPIO_KEY1, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_callback(key_press_handler);
 
     printf("Init Dev Module\r\n");
     if(DEV_Module_Init()!=0){
@@ -26,21 +40,21 @@ int main(void)
 
     // Define and allocate image
     printf("Create new image\r\n");
-    UBYTE* image;
+    UBYTE* blackImage;
     // if (make_image(image, EPD_4IN2_V2_WIDTH, EPD_4IN2_V2_HEIGHT) != 0)
     // {
     //     return -1;
     // }
     UWORD Imagesize = ((EPD_4IN2_V2_WIDTH % 8 == 0)? (EPD_4IN2_V2_WIDTH / 8 ): (EPD_4IN2_V2_WIDTH / 8 + 1)) * EPD_4IN2_V2_HEIGHT;
-    if((image = (UBYTE *)malloc(Imagesize)) == NULL) {
+    if((blackImage = (UBYTE *)malloc(Imagesize)) == NULL) {
         printf("Failed to apply for black memory...\r\n");
         return -1;
     }
-    Paint_NewImage(image, EPD_4IN2_V2_WIDTH, EPD_4IN2_V2_HEIGHT, 0, WHITE);
+    Paint_NewImage(blackImage, EPD_4IN2_V2_WIDTH, EPD_4IN2_V2_HEIGHT, 0, WHITE);
 
     // draw on image
     printf("Draw on image\r\n");
-    Paint_SelectImage(image);
+    Paint_SelectImage(blackImage);
     Paint_Clear(WHITE);
     Paint_DrawPoint(10, 80, BLACK, DOT_PIXEL_1X1, DOT_STYLE_DFT);
     Paint_DrawLine(20, 70, 70, 120, BLACK, DOT_PIXEL_1X1, LINE_STYLE_SOLID);
@@ -53,10 +67,12 @@ int main(void)
 
     // display image
     printf("Display image \r\n");
-    EPD_4IN2_V2_Display(image);
+    EPD_4IN2_V2_Display(blackImage);
 
+    #ifdef ENABLE_WIFI
     // init Wi-Fi
-    // initWifi(ssid, pw, Country, AuthType);
+    initWifi(); // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
+    #endif
 
     // init timer
     repeating_timer_t clock_timer;
@@ -66,7 +82,7 @@ int main(void)
         return -1;
     }
     update_clock = false;
-    Paint_NewImage(image, 120, 50, 0, WHITE);
+    Paint_NewImage(blackImage, 120, 50, 0, WHITE);
     PAINT_TIME sPaint_time;
     sPaint_time.Hour = 12;
     sPaint_time.Min = 34;
@@ -95,13 +111,17 @@ int main(void)
             Paint_Clear(WHITE);
             Paint_DrawRectangle(1, 1, 120, 50, BLACK, DOT_PIXEL_1X1, DRAW_FILL_EMPTY);
             Paint_DrawTime(10, 15, &sPaint_time, &Font20, WHITE, BLACK);
-            EPD_4IN2_V2_PartialDisplay(image, 200, 80, 320, 130);
+            EPD_4IN2_V2_PartialDisplay(blackImage, 200, 80, 320, 130);
+        }
+        if(key1_pressed)
+        {
+            break;
         }
     }
 
     EPD_4IN2_V2_Sleep();
     DEV_Module_Exit();
-    free(image);
+    free(blackImage);
 
     return 0;
 }
@@ -110,6 +130,21 @@ bool clock_update_handler(__unused struct repeating_timer *t)
 {
     update_clock = true;
     return true;
+}
+
+void key_press_handler(uint gpio, uint32_t event_mask)
+{
+    printf("GPIO interrupt");
+    if (gpio == GPIO_KEY0)
+    {
+        printf("Key 0 Pressed\n");
+        key0_pressed = true;
+    }
+    else if (gpio == GPIO_KEY1)
+    {
+        printf("Key 1 Pressed\n");
+        key1_pressed = true;
+    }
 }
 
 // bool make_image(UBYTE* image, UWORD width, UWORD height)

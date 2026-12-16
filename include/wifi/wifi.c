@@ -5,18 +5,19 @@
 // https://github.com/raspberrypi/pico-examples/tree/master/pico_w
 
 #include <wifi.h>
-// #include "lwipopts.h" - This file is not provided in the SDK. You must make this yourself or use the given example, however you do not need to specify the include.
-// for some reason this header cannot be in the src/ folder.
+#include <keys.h>
+#include "lwipopts.h"
 
-uint32_t Country = CYW43_COUNTRY_USA; // Append country to the end (replace USA if not USA)
+uint32_t Country = CYW43_COUNTRY_UK; // Append country to the end (replace USA if not USA)
 uint32_t AuthType = CYW43_AUTH_WPA2_AES_PSK; // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
+uint32_t waitTime_s = 10;
 
-void initWifi(const char *ssid, const char *password, uint32_t country, uint32_t auth)
+void initWifi()
 {
     // Initialize onboard wifi chip with specified country settings
     // Variations:
     // cyw43_arch_init () - initialize with default country
-    if (cyw43_arch_init_with_country(country))
+    if (cyw43_arch_init_with_country(Country))
     {
         printf("Wi-Fi init failed\n");
         return;
@@ -32,15 +33,29 @@ void initWifi(const char *ssid, const char *password, uint32_t country, uint32_t
     // Connect to a network or timeout in 10 seconds.
     // Variations:
     // cyw43_arch_wifi_connect_timeout_ms(ssid, password, auth, waitTime)
-    // cyw43_arch_wifi_connect_async(ssid, password, auth)
-    if (cyw43_arch_wifi_connect_blocking(ssid, password, auth))
+    cyw43_arch_wifi_connect_async(WIFI_SSID, WIFI_PW, AuthType);
+    for (uint32_t i = 0; i < waitTime_s; i++)
     {
-        printf("Wi-Fi connection failed\n");
-        return;
+        status = cyw43_wifi_link_status(&cyw43_state, CYW43_ITF_STA);
+        if (status == CYW43_LINK_JOIN)
+        {
+            printf("Wi-Fi connected\n");
+            return 0;
+        }
+        else if (status < 0)
+        {
+            printf("Breaking out of loop\n");
+            break;
+        }
+        sleep_ms(1000);
     }
-
-    printf("Wi-Fi connected\n");
-
-    // Turn on the LED if everything succeeds.
-    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 1);
+    printf("Wi-Fi connection failed, error code: %d\n", status);
+    
+    while (true)
+    {
+        cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 1);
+        sleep_ms(500);
+        cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 0);
+        sleep_ms(500);
+    }
 }
