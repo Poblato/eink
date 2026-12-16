@@ -1,30 +1,22 @@
-cmake_minimum_required(VERSION 3.13)
-include($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)
-project(Pico_ePaper_Code)
-
-set(PICO_BOARD pico2_w CACHE STRING "Board type")
-
-pico_sdk_init()
-
 # add a compilation subdirectory
-add_subdirectory(lib/Config)
-add_subdirectory(lib/e-Paper)
-add_subdirectory(lib/Fonts)
-add_subdirectory(lib/GUI)
-add_subdirectory(examples)
+add_subdirectory(./lib/Config)
+add_subdirectory(./lib/e-Paper)
+add_subdirectory(./lib/Fonts)
+add_subdirectory(./lib/GUI)
+add_subdirectory(./examples)
 add_subdirectory(./include)
 
 # add a header directory
-include_directories(examples)
+include_directories(./examples)
 include_directories(./lib/Config)
 include_directories(./lib/GUI)
 include_directories(./lib/e-Paper)
-include_directories(.lib/Fonts)
+include_directories(./lib/Fonts)
 include_directories(./include)
-include_directories(./)
+include_directories(./src)
 
 # generate an executable file
-add_executable(epd main.c)
+add_executable(epd src/main.c)
 
 # enable usb output, disable uart output
 pico_enable_stdio_usb(epd 1)
