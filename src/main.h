@@ -1,14 +1,13 @@
 #define ENABLE_WIFI
 
-#include "EPD_4in2_V2.h"
-#include "GUI_Paint.h"
+#include <EPD_4in2_V2.h>
+#include <GUI_Paint.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
 #ifdef ENABLE_WIFI
-#include <keys.h>
 #include <wifi.h>
 #endif
 

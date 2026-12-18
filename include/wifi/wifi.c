@@ -6,14 +6,14 @@
 
 #include <wifi.h>
 #include <keys.h>
-#include "lwipopts.h"
-
-uint32_t Country = CYW43_COUNTRY_UK; // Append country to the end (replace USA if not USA)
-uint32_t AuthType = CYW43_AUTH_WPA2_AES_PSK; // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
-uint32_t waitTime_s = 10;
+#include <lwipopts.h>
 
 void initWifi()
 {
+    uint32_t Country = CYW43_COUNTRY_UK; // Append country to the end (replace USA if not USA)
+    uint32_t AuthType = CYW43_AUTH_WPA2_AES_PSK; // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
+    uint32_t waitTime_s = 10;
+
     // Initialize onboard wifi chip with specified country settings
     // Variations:
     // cyw43_arch_init () - initialize with default country
@@ -33,6 +33,7 @@ void initWifi()
     // Connect to a network or timeout in 10 seconds.
     // Variations:
     // cyw43_arch_wifi_connect_timeout_ms(ssid, password, auth, waitTime)
+    int status;
     cyw43_arch_wifi_connect_async(WIFI_SSID, WIFI_PW, AuthType);
     for (uint32_t i = 0; i < waitTime_s; i++)
     {
@@ -40,7 +41,7 @@ void initWifi()
         if (status == CYW43_LINK_JOIN)
         {
             printf("Wi-Fi connected\n");
-            return 0;
+            return;
         }
         else if (status < 0)
         {
