@@ -4,8 +4,6 @@ project(Pico_ePaper_Code)
 
 set(PICO_BOARD pico2_w CACHE STRING "Board type")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "../bin")
-set(CMAKE_SOURCE_DIR "../src")
-
-pico_sdk_init()
+set(CMAKE_SOURCE_DIR "../")
 
 add_subdirectory(../ ./build_cache)

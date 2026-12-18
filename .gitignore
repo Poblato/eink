@@ -8,6 +8,7 @@ pioasm/
 pioasm-install/
 .cmake/
 build_cache/
+bin/
 
 Makefile
 CMakeCache.txt

@@ -22,11 +22,24 @@ int main(void)
     key1_pressed = false;
     gpio_init(GPIO_KEY0);
     gpio_init(GPIO_KEY1);
+    gpio_set_dir(GPIO_KEY0, GPIO_IN);
+    gpio_set_dir(GPIO_KEY1, GPIO_IN);
     gpio_pull_up(GPIO_KEY0);
     gpio_pull_down(GPIO_KEY1);
     gpio_set_irq_enabled(GPIO_KEY0, GPIO_IRQ_EDGE_FALL, true);
     gpio_set_irq_enabled(GPIO_KEY1, GPIO_IRQ_EDGE_FALL, true);
     gpio_set_irq_callback(key_press_handler);
+
+    int button_state = 1;
+    while (true) {
+        // Read the current state of the button (0 = Pressed, 1 = Unpressed)
+        button_state = gpio_get(GPIO_KEY0);
+
+        printf("Button State = %b\n");
+
+        // Short delay for rudimentary software debouncing
+        sleep_ms(100);
+    }
 
     printf("Init Dev Module\r\n");
     if(DEV_Module_Init()!=0){

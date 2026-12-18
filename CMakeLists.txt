@@ -1,3 +1,8 @@
+pico_sdk_init()
+
+# generate an executable file
+add_executable(epd ./src/main.c)
+
 # add a compilation subdirectory
 add_subdirectory(./lib/Config)
 add_subdirectory(./lib/e-Paper)
@@ -14,9 +19,6 @@ include_directories(./lib/e-Paper)
 include_directories(./lib/Fonts)
 include_directories(./include)
 include_directories(./src)
-
-# generate an executable file
-add_executable(epd src/main.c)
 
 # enable usb output, disable uart output
 pico_enable_stdio_usb(epd 1)

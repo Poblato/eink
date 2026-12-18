@@ -1,1 +1,1 @@
-picotool load -f epd.uf2
+picotool load -f build/bin/epd.uf2
