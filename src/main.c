@@ -4,6 +4,10 @@
 volatile bool update_clock;
 volatile bool key0_pressed;
 volatile bool key1_pressed;
+#ifdef ENABLE_WIFI
+struct timespec ts;
+struct tm tm;
+#endif
 
 #define GPIO_KEY0 15
 #define GPIO_KEY1 17
@@ -18,28 +22,8 @@ int main(void)
     DEV_Delay_ms(2000);
 
     // init button press handlers
-    key0_pressed = false;
-    key1_pressed = false;
-    gpio_init(GPIO_KEY0);
-    gpio_init(GPIO_KEY1);
-    gpio_set_dir(GPIO_KEY0, GPIO_IN);
-    gpio_set_dir(GPIO_KEY1, GPIO_IN);
-    gpio_pull_up(GPIO_KEY0);
-    gpio_pull_down(GPIO_KEY1);
-    gpio_set_irq_enabled(GPIO_KEY0, GPIO_IRQ_EDGE_FALL, true);
-    gpio_set_irq_enabled(GPIO_KEY1, GPIO_IRQ_EDGE_FALL, true);
-    gpio_set_irq_callback(key_press_handler);
-
-    int button_state = 1;
-    while (true) {
-        // Read the current state of the button (0 = Pressed, 1 = Unpressed)
-        button_state = gpio_get(GPIO_KEY0);
-
-        printf("Button State = %b\n");
-
-        // Short delay for rudimentary software debouncing
-        sleep_ms(100);
-    }
+    printf("Init Button GPIO\n");
+    initButtons();
 
     printf("Init Dev Module\r\n");
     if(DEV_Module_Init()!=0){
@@ -83,8 +67,11 @@ int main(void)
     EPD_4IN2_V2_Display(blackImage);
 
     #ifdef ENABLE_WIFI
+    printf("Init Wifi and SNTP\n");
     // init Wi-Fi
-    initWifi(); // Other Auth types: CYW43_AUTH_OPEN, CYW43_AUTH_WPA_TKIP_PSK, CYW43_AUTH_WPA2_MIXED_PSK
+    initWifi();
+    // start SNTP application
+    initSNTP();
     #endif
 
     // init timer
@@ -107,6 +94,18 @@ int main(void)
         {
             update_clock = false;
             printf("Updating Clock...\r\n");
+            #ifdef ENABLE_WIFI
+            if (aon_timer_is_initialised)
+            {
+                get_time_utc(&ts);
+                pico_localtime_r(&(ts.tv_sec), &tm);
+                printf("%s: %s", tm.tm_isdst ? "BST": "GMT", asctime(&tm));
+            }
+            else
+            {
+                printf("aon timer not initialised\n");
+            }
+            #endif
             sPaint_time.Sec = sPaint_time.Sec + 1;
             if (sPaint_time.Sec == 60) {
                 sPaint_time.Min = sPaint_time.Min + 1;
@@ -128,6 +127,7 @@ int main(void)
         }
         if(key1_pressed)
         {
+            printf("Key 1 pressed; exiting");
             break;
         }
     }
@@ -137,6 +137,21 @@ int main(void)
     free(blackImage);
 
     return 0;
+}
+
+void initButtons()
+{
+    key0_pressed = false;
+    key1_pressed = false;
+    gpio_init(GPIO_KEY0);
+    gpio_init(GPIO_KEY1);
+    gpio_set_dir(GPIO_KEY0, GPIO_IN);
+    gpio_set_dir(GPIO_KEY1, GPIO_IN);
+    gpio_pull_up(GPIO_KEY0);
+    gpio_pull_up(GPIO_KEY1);
+    gpio_set_irq_enabled(GPIO_KEY0, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_enabled(GPIO_KEY1, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_callback(key_press_handler);
 }
 
 bool clock_update_handler(__unused struct repeating_timer *t)

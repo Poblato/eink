@@ -12,6 +12,7 @@
 #endif
 
 int main(void);
+void initButtons();
 
 bool clock_update_handler(__unused struct repeating_timer *t);
 void key_press_handler(uint gpio, uint32_t event_mask);

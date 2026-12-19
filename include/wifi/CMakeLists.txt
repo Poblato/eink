@@ -11,4 +11,4 @@ target_sources(wifi
     wifi.h
 )
 
-target_link_libraries(wifi pico_stdlib pico_cyw43_arch_lwip_threadsafe_background)
+target_link_libraries(wifi pico_stdlib pico_cyw43_arch_lwip_threadsafe_background pico_lwip_sntp pico_aon_timer pico_sync)

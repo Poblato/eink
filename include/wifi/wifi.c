@@ -8,6 +8,9 @@
 #include <keys.h>
 #include <lwipopts.h>
 
+// create a mutex to avoid reading the aon_timer at the same time as lwIP/SNTP is updating it 
+auto_init_mutex(aon_timer_mutex);
+
 void initWifi()
 {
     uint32_t Country = CYW43_COUNTRY_UK; // Append country to the end (replace USA if not USA)
@@ -59,4 +62,67 @@ void initWifi()
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, 0);
         sleep_ms(500);
     }
+}
+
+int initSNTP()
+{
+    // set timezone to London
+    setenv("TZ", "BST0GMT,M3.5.0/1,M10.5.0/2", 1);
+
+    sntp_setoperatingmode(SNTP_OPMODE_POLL);
+    sntp_init();
+
+    // FIXME figure out DNS stuff
+    // IP from ntppool.org
+    // ip_addr_t addr = dns_resolve("europe.pool.ntp.org");
+    // sntp_setserver(0, &addr);
+
+    return 0;
+}
+
+void sntp_set_system_time_us(uint32_t sec, uint32_t us) 
+{    
+    static struct timespec ntp_ts;
+    ntp_ts.tv_sec = sec;
+    ntp_ts.tv_nsec = us * 1000;
+
+    if (aon_timer_is_initialised) 
+    {
+        // wait up to 10ms to obtain exclusive access to the aon_timer
+        if (mutex_enter_timeout_ms (&aon_timer_mutex, 10)) 
+        {
+            aon_timer_set_time(&ntp_ts);
+            mutex_exit(&aon_timer_mutex);   // release the mutex as soon as possible
+            printf("-> updated system time from NTP\n");
+        } else 
+        {
+            printf("-> skipped NTP system time update (aon_timer was busy)\n");
+        }
+    } else 
+    {
+        // the aon_timer is uninitialised so we don't need exclusive access
+        aon_timer_is_initialised = aon_timer_start(&ntp_ts);
+        printf("-> initialised system time from NTP\n");
+    }
+}
+
+void sntp_get_system_time_us(uint32_t *sec_ptr, uint32_t * us_ptr) 
+{
+    static struct timespec sys_ts;
+    // we don't need exclusive access because we are on the background thread
+    aon_timer_get_time(&sys_ts);
+    *sec_ptr = sys_ts.tv_sec;
+    *us_ptr = sys_ts.tv_nsec / 1000;
+}
+
+int get_time_utc(struct timespec *ts_ptr) 
+{
+    int retval = 1;
+    if (mutex_enter_timeout_ms(&aon_timer_mutex, 10)) 
+    {
+        aon_timer_get_time(ts_ptr);
+        mutex_exit(&aon_timer_mutex);
+        retval = 0;
+    }
+    return retval;
 }
